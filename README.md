@@ -1,8 +1,17 @@
 # fiber_parity
 
+[![pub package](https://img.shields.io/pub/v/fiber_parity.svg)](https://pub.dev/packages/fiber_parity)
+[![CI](https://github.com/d-fiber/fiber_parity/actions/workflows/ci.yml/badge.svg)](https://github.com/d-fiber/fiber_parity/actions/workflows/ci.yml)
+
 Value equality for immutable Dart classes, without code generation.
 
-A class mixes in `Parity` and names its fields in `props`. It then gets an `==` that compares those fields, deeply through lists, sets and maps, a `hashCode` that agrees with it, and a `toString` that names each field. It is pure Dart and is not published on pub.dev: a project depends on it through this git repository, pinned to a tag.
+A class mixes in `Parity` and names its fields in `props`. It then gets an `==` that compares those fields, deeply through lists, sets and maps, a `hashCode` that agrees with it, and a `toString` that names each field. It is pure Dart and works on every platform.
+
+## Installation
+
+```sh
+dart pub add fiber_parity
+```
 
 ## Usage
 
