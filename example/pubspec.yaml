@@ -1,0 +1,13 @@
+name: parity_example
+description: Value objects with Parity, a subclass, an ignored field and a value that holds itself.
+publish_to: none
+
+environment:
+  sdk: ">=3.11.0 <4.0.0"
+
+dependencies:
+  fiber_parity:
+    path: ../
+
+dev_dependencies:
+  test: ^1.26.0
