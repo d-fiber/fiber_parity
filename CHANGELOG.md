@@ -1,3 +1,7 @@
+## 1.0.1
+
+* Requires `collection` 1.19.1 and `meta` 1.19.0 or later, their latest versions.
+
 ## 1.0.0
 
 * Adds `Parity`, a mixin that gives `==`, `hashCode` and `toString` to an immutable class from the fields it names in `props`, with `ParityProps`, `ParityIgnore` and `DeepEquality`. `const` constructors keep working.
