@@ -44,7 +44,6 @@ final class DeepComparer {
   /// How many collections and parities one comparison meets before it
   /// remembers the pairs.
   static const int trackFrom = 32;
-
   final List<Object?> _left = <Object?>[];
   final List<Object?> _right = <Object?>[];
   final PairMemory _memory = PairMemory();

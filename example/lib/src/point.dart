@@ -31,7 +31,6 @@ import 'package:fiber_parity/fiber_parity.dart';
 
 class Point with Parity {
   final int x;
-
   final int y;
 
   const Point({required this.x, required this.y});

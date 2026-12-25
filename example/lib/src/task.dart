@@ -31,9 +31,7 @@ import 'package:fiber_parity/fiber_parity.dart';
 
 final class Task with Parity {
   final String id;
-
   final String title;
-
   final List<String> tags;
 
   const Task({required this.id, required this.title, this.tags = const []});

@@ -31,7 +31,6 @@ import 'package:fiber_parity/fiber_parity.dart';
 
 final class Node with Parity {
   final String name;
-
   final List<Node> links;
 
   const Node({required this.name, required this.links});

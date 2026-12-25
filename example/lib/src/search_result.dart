@@ -32,9 +32,7 @@ import 'package:parity_example/src/task.dart';
 
 final class SearchResult with Parity {
   final String query;
-
   final List<Task> tasks;
-
   @ParityIgnore()
   final DateTime receivedAt;
 

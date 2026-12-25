@@ -38,12 +38,12 @@ void main() {
     final b = <int>[];
 
     // Act
-    final first = memory.add(a: a, b: b);
-    final second = memory.add(a: a, b: b);
+    final isFirstAdded = memory.add(a: a, b: b);
+    final isSecondAdded = memory.add(a: a, b: b);
 
     // Assert
-    expect(first, isTrue);
-    expect(second, isFalse);
+    expect(isFirstAdded, isTrue);
+    expect(isSecondAdded, isFalse);
   });
 
   test('pairs are kept by identity, one value with several others', () {
