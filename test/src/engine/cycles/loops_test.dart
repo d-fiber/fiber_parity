@@ -140,18 +140,18 @@ void main() {
       ..add(second)
       ..add(second)
       ..add(second);
-    final watch = Stopwatch()..start();
+    final stopwatch = Stopwatch()..start();
 
     // Act
     final isEqual = Holder(first) == Holder(second);
     final isSameHash = Holder(first).hashCode == Holder(second).hashCode;
     final text = Holder(first).toString();
-    watch.stop();
+    stopwatch.stop();
 
     // Assert
     expect(isEqual, isTrue);
     expect(isSameHash, isTrue);
     expect(text, 'Holder(value: [[…], […], […]])');
-    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 1)));
   });
 }

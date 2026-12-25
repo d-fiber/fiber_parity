@@ -142,7 +142,7 @@ final class DeepComparer {
     final left = propsOf(a);
     final right = propsOf(b);
     if (left.length != right.length) return false;
-    _pushAll(a: left, b: right);
+    _push(a: left, b: right);
     return true;
   }
 
@@ -150,11 +150,11 @@ final class DeepComparer {
     final left = a is List<Object?> ? a : List<Object?>.of(a);
     final right = b is List<Object?> ? b : List<Object?>.of(b);
     if (left.length != right.length) return false;
-    _pushAll(a: left, b: right);
+    _push(a: left, b: right);
     return true;
   }
 
-  void _pushAll({required List<Object?> a, required List<Object?> b}) {
+  void _push({required List<Object?> a, required List<Object?> b}) {
     for (var index = a.length - 1; index >= 0; index--) {
       _left.add(a[index]);
       _right.add(b[index]);

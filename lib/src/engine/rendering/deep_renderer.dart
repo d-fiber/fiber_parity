@@ -72,7 +72,7 @@ final class DeepRenderer {
     final buffer = StringBuffer();
     final base = _steps.length;
     try {
-      _open(buffer: buffer, value: value);
+      _start(buffer: buffer, value: value);
       _run(buffer: buffer, base: base);
     } finally {
       while (_steps.length > base) {
@@ -132,7 +132,7 @@ final class DeepRenderer {
       });
       return;
     }
-    _open(buffer: buffer, value: value);
+    _start(buffer: buffer, value: value);
   }
 
   String? _ownText(Parity value) {
@@ -152,7 +152,7 @@ final class DeepRenderer {
     return text.isEmpty ? null : value.toString();
   }
 
-  void _open({required StringBuffer buffer, required Object value}) {
+  void _start({required StringBuffer buffer, required Object value}) {
     _path.add(value);
     _push(step: RenderStep.leave, item: value);
     switch (value) {
