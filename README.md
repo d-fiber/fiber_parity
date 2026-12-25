@@ -24,7 +24,7 @@ A class mixes in `Parity` and names its fields in `props`. It then gets an `==` 
 - **No build step.** The fields are named in one method: no generated file, no `build_runner`, and `const` constructors keep working.
 - **Deep by default.** Lists compare element by element, sets and maps in any order, at any depth, and a list never equals a set.
 - **Predictable numbers.** `double.nan` equals itself and `0.0` equals `-0.0` on every platform, so a value that holds a NaN stays found in a `Set`.
-- **Safe with loops.** A value that holds itself through a list or a map stops at the loop instead of overflowing the stack.
+- **Safe with loops and depth.** A value that holds itself through a list or a map stops at the loop, and a value nested a hundred thousand levels deep compares, hashes and prints, without overflowing the stack.
 - **Readable output.** `toString` names each field, as `Point(x: 1, y: 2)`, in debug and in release.
 
 ## Installation
@@ -65,6 +65,14 @@ A field left out of `props` on purpose is marked `@ParityIgnore()`, and a subcla
 - [API reference](https://pub.dev/documentation/fiber_parity/latest/) for `Parity`, `ParityProps`, `ParityIgnore` and `DeepEquality`.
 - [Example](https://github.com/d-fiber/fiber_parity/blob/main/example/bin/main.dart) for every case in one program: nested lists, subclasses, ignored fields and loops.
 - [Changelog](https://github.com/d-fiber/fiber_parity/blob/main/CHANGELOG.md) for the changes of each version.
+
+## Testing
+
+`dart test` runs the suite on the VM, and `dart test --platform chrome` on the web. A long seeded fuzz of `==` against `hashCode`, tagged `fuzz`, is skipped by default; run it with:
+
+```sh
+dart test --run-skipped --tags fuzz
+```
 
 ## License
 

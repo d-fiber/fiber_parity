@@ -29,67 +29,162 @@
 
 part of '../../fiber_parity.dart';
 
-/// The renderer of the isolate, behind `toString` of [Parity].
+/// The `toString` of [Parity].
 final DeepRenderer _deepRenderer = DeepRenderer._();
 
-/// Writes a [Parity] value as `Task(id: '1', tags: ['home'])`: its type,
-/// then each prop by name, texts quoted and collections by their contents.
+/// What the renderer does with an item of its stack.
+enum RenderStep {
+  /// Writes a value.
+  value,
+
+  /// Writes a text as it is.
+  text,
+
+  /// Closes a collection or a [Parity], which leaves the path.
+  leave,
+}
+
+/// Writes a [Parity] as `Task(id: '1', tags: ['home'])`, with a stack of its
+/// own rather than the call stack, so that a value nested thousands of
+/// levels deep prints without a stack overflow.
 ///
-/// A value met again inside itself is written `…`, as `Node(…)` or `[…]`.
-/// The stack of the values being written is shared by the `toString` of
-/// nested values, so a loop through several of them is found too.
+/// A collection or a [Parity] met again inside itself prints as `[…]`,
+/// `{…}`, `(…)` or `Type(…)`.
 final class DeepRenderer {
-  /// The values being written.
-  final ValueTracker tracker = ValueTracker(trackFrom: 0);
+  final List<RenderStep> _steps = <RenderStep>[];
+  final List<Object?> _items = <Object?>[];
+  final HashSet<Object> _path = HashSet<Object>.identity();
+  Object? _expected;
+  bool _isDeferred = false;
 
   DeepRenderer._();
 
-  /// The text of [value].
+  /// The text of [value]: its type, then each field by name.
+  ///
+  /// When the renderer itself asks a field for its `toString`, it answers
+  /// at once and writes the fields on its own stack.
   String describe(Parity value) {
-    final buffer = StringBuffer()..write(value.runtimeType);
-    final entry = tracker.enter(value);
-    if (entry == CycleEntry.looped) return (buffer..write('(…)')).toString();
+    if (identical(value, _expected)) {
+      _expected = null;
+      _isDeferred = true;
+      return '';
+    }
+    final buffer = StringBuffer();
+    final base = _steps.length;
     try {
-      buffer.write('(');
-      value.props(PropsSink.writing(buffer));
-      buffer.write(')');
+      _open(buffer: buffer, value: value);
+      _run(buffer: buffer, base: base);
     } finally {
-      tracker.leave(entry);
+      while (_steps.length > base) {
+        final step = _steps.removeLast();
+        final item = _items.removeLast();
+        if (step == RenderStep.leave) _path.remove(item);
+      }
     }
     return buffer.toString();
   }
 
-  /// Writes [value] in [buffer].
-  void write({required StringBuffer buffer, required Object? value}) {
-    if (value == null) return buffer.write('null');
-    ValueShape.of(value).render(renderer: this, buffer: buffer, value: value);
+  void _run({required StringBuffer buffer, required int base}) {
+    while (_steps.length > base) {
+      final step = _steps.removeLast();
+      final item = _items.removeLast();
+      switch (step) {
+        case RenderStep.text:
+          buffer.write(item);
+        case RenderStep.leave:
+          _path.remove(item);
+        case RenderStep.value:
+          _write(buffer: buffer, value: item);
+      }
+    }
   }
 
-  /// Writes [values] between [open] and [close], separated by commas.
-  void writeElements({
-    required StringBuffer buffer,
-    required Iterable<Object?> values,
-    required String open,
-    required String close,
-  }) {
-    buffer.write(open);
-    final entry = tracker.enter(values);
-    if (entry == CycleEntry.looped) {
+  void _write({required StringBuffer buffer, required Object? value}) {
+    if (value == null) return buffer.write('null');
+    if (value is String) {
       buffer
-        ..write('…')
-        ..write(close);
+        ..write("'")
+        ..write(value)
+        ..write("'");
       return;
     }
-    try {
-      var isFirst = true;
-      for (final value in values) {
-        if (!isFirst) buffer.write(', ');
-        isFirst = false;
-        write(buffer: buffer, value: value);
-      }
-      buffer.write(close);
-    } finally {
-      tracker.leave(entry);
+    final kind = ValueKind.of(value);
+    if (kind == ValueKind.scalar) return buffer.write(value);
+    if (value is Parity) {
+      final own = _ownText(value);
+      if (own != null) return buffer.write(own);
     }
+    if (_path.contains(value)) {
+      buffer.write(switch (value) {
+        Parity() => '${value.runtimeType}(…)',
+        Set<Object?>() || Map<Object?, Object?>() => '{…}',
+        List<Object?>() => '[…]',
+        _ => '(…)',
+      });
+      return;
+    }
+    _open(buffer: buffer, value: value);
+  }
+
+  String? _ownText(Parity value) {
+    final expected = _expected;
+    _expected = value;
+    _isDeferred = false;
+    final String text;
+    final bool isDeferred;
+    try {
+      text = value.toString();
+    } finally {
+      isDeferred = _isDeferred;
+      _isDeferred = false;
+      _expected = expected;
+    }
+    if (!isDeferred) return text;
+    return text.isEmpty ? null : value.toString();
+  }
+
+  void _open({required StringBuffer buffer, required Object value}) {
+    _path.add(value);
+    _push(step: RenderStep.leave, item: value);
+    switch (value) {
+      case final Parity parity:
+        final names = <String>[];
+        final values = <Object?>[];
+        parity.props(PropsCollector(values: values, names: names));
+        buffer
+          ..write(parity.runtimeType)
+          ..write('(');
+        _push(step: RenderStep.text, item: ')');
+        for (var index = values.length - 1; index >= 0; index--) {
+          _push(step: RenderStep.value, item: values[index]);
+          _push(step: RenderStep.text, item: '${names[index]}: ');
+          if (index > 0) _push(step: RenderStep.text, item: ', ');
+        }
+      case final Map<Object?, Object?> map:
+        buffer.write('{');
+        _push(step: RenderStep.text, item: '}');
+        final entries = map.entries.toList();
+        for (var index = entries.length - 1; index >= 0; index--) {
+          _push(step: RenderStep.value, item: entries[index].value);
+          _push(step: RenderStep.text, item: ': ');
+          _push(step: RenderStep.value, item: entries[index].key);
+          if (index > 0) _push(step: RenderStep.text, item: ', ');
+        }
+      case final Iterable<Object?> values:
+        final isSet = values is Set<Object?>;
+        final isList = values is List<Object?>;
+        buffer.write(isSet ? '{' : (isList ? '[' : '('));
+        _push(step: RenderStep.text, item: isSet ? '}' : (isList ? ']' : ')'));
+        final items = values.toList();
+        for (var index = items.length - 1; index >= 0; index--) {
+          _push(step: RenderStep.value, item: items[index]);
+          if (index > 0) _push(step: RenderStep.text, item: ', ');
+        }
+    }
+  }
+
+  void _push({required RenderStep step, required Object? item}) {
+    _steps.add(step);
+    _items.add(item);
   }
 }

@@ -27,35 +27,54 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-part of '../../fiber_parity.dart';
-
-/// A value that is not a collection nor a [Parity]: a number, a text, an
-/// enum, any other object.
+/// The pairs of values an equality has already met, so that a value that
+/// holds itself, or a part shared by several branches, is compared once.
 ///
-/// It compares with its own `==`, except that NaN equals NaN, and a text is
-/// written between quotes so that `''` and `'null'` read apart from `null`.
-final class ScalarShape extends ValueShape {
-  const ScalarShape._();
+/// ```dart
+/// final memory = PairMemory();
+/// memory.add(a: left, b: right); // true: first time
+/// memory.add(a: left, b: right); // false: already met
+/// ```
+library;
 
-  @override
-  bool equals({required DeepComparer comparer, required Object a, required Object b}) =>
-      areBothNaN(a: a, b: b) || a == b;
+import 'dart:collection';
 
-  @override
-  int hash({required DeepHasher hasher, required Object value}) => isNaNValue(value) ? nanHash : value.hashCode;
+/// The pairs met by one equality, which a failed comparison inside it can
+/// forget again.
+final class PairMemory {
+  final HashMap<Object, List<Object>> _pairs = HashMap<Object, List<Object>>.identity();
+  final List<Object> _log = <Object>[];
 
-  @override
-  int loopedHash(Object value) => loopHash;
+  /// The pairs met so far, to [rollback] to.
+  int get mark => _log.length;
 
-  @override
-  void render({required DeepRenderer renderer, required StringBuffer buffer, required Object value}) {
-    if (value is! String) return buffer.write(value);
-    buffer
-      ..write("'")
-      ..write(value)
-      ..write("'");
+  /// Adds the pair of [a] and [b], or returns false when it is already met.
+  bool add({required Object a, required Object b}) {
+    final met = _pairs[a];
+    if (met == null) {
+      _pairs[a] = <Object>[b];
+    } else {
+      for (final other in met) {
+        if (identical(other, b)) return false;
+      }
+      met.add(b);
+    }
+    _log.add(a);
+    return true;
   }
 
-  @override
-  bool needsDeepSearch(Object? value) => isNaNValue(value);
+  /// Forgets the pairs added since [mark].
+  void rollback(int mark) {
+    while (_log.length > mark) {
+      final a = _log.removeLast();
+      final met = _pairs[a]!..removeLast();
+      if (met.isEmpty) _pairs.remove(a);
+    }
+  }
+
+  /// Forgets every pair.
+  void clear() {
+    _pairs.clear();
+    _log.clear();
+  }
 }

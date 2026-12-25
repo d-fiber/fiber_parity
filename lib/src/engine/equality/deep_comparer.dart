@@ -29,61 +29,209 @@
 
 part of '../../fiber_parity.dart';
 
-/// The comparer of the isolate, behind `==` of [Parity] and
-/// [DeepEquality.equals].
+/// The equality of [Parity] and [DeepEquality].
 final DeepComparer _deepComparer = DeepComparer._();
 
-/// Compares two values by their contents, and two [Parity] values by their
-/// props.
+/// Compares two values deeply, with a stack of pairs of its own rather than
+/// the call stack, so that a value nested thousands of levels deep compares
+/// without a stack overflow.
 ///
-/// Texts, integers, booleans and [Parity] values, the most common fields,
-/// are compared at once; any other value is compared by its [ValueShape]. The props of a
-/// [Parity] value go through a `PropsSink` kept from one call to the next,
-/// one per level of nesting, so a comparison allocates nothing once warm.
+/// Past [trackFrom] collections and parities, it remembers each pair it
+/// meets and takes a pair met again as equal: a value that holds itself
+/// stops at its loop, and a part shared by several branches is compared
+/// once.
 final class DeepComparer {
-  /// The loops of the comparisons under way.
-  final PairTracker tracker = PairTracker();
-  final List<PropsSink> _sinks = <PropsSink>[];
+  /// How many collections and parities one comparison meets before it
+  /// remembers the pairs.
+  static const int trackFrom = 32;
+
+  final List<Object?> _left = <Object?>[];
+  final List<Object?> _right = <Object?>[];
+  final PairMemory _memory = PairMemory();
+  int _calls = 0;
+  int _containers = 0;
+  Object? _expectedA;
+  Object? _expectedB;
+  bool _isDeferred = false;
 
   DeepComparer._();
 
-  /// Whether [a] and [b] are equal: collections by their contents, NaN
-  /// equal to NaN, [Parity] values by their `==`.
+  /// Whether [a] and [b] are deeply equal.
   bool equal({required Object? a, required Object? b}) {
     if (identical(a, b)) return true;
     if (a == null || b == null) return false;
-    if (a is String || a is int || a is bool) return a == b;
-    if (a is Parity) return b is Parity && a == b;
-    final shape = ValueShape.of(a);
-    if (!identical(shape, ValueShape.of(b))) return false;
-    return switch (shape) {
-      ParityShape() => shape.equals(comparer: this, a: a, b: b),
-      ScalarShape() => shape.equals(comparer: this, a: a, b: b),
-      SequenceShape() => shape.equals(comparer: this, a: a, b: b),
-      SetShape() => shape.equals(comparer: this, a: a, b: b),
-      MapShape() => shape.equals(comparer: this, a: a, b: b),
+    final base = _left.length;
+    final mark = _memory.mark;
+    _calls++;
+    var isEqual = false;
+    try {
+      _left.add(a);
+      _right.add(b);
+      return isEqual = _run(base);
+    } finally {
+      _left.length = base;
+      _right.length = base;
+      if (!isEqual) _memory.rollback(mark);
+      if (--_calls == 0) {
+        _memory.clear();
+        _containers = 0;
+      }
+    }
+  }
+
+  /// The `==` of [Parity]: [a] and [b] have the same runtime type and equal
+  /// fields.
+  ///
+  /// When the comparison itself asks a field for its `==`, it answers at
+  /// once and lets the comparison read the fields on its own stack.
+  bool parities({required Parity a, required Parity b}) {
+    if (identical(a, _expectedA) && identical(b, _expectedB)) {
+      _expectedA = null;
+      _expectedB = null;
+      _isDeferred = true;
+      return true;
+    }
+    return equal(a: a, b: b);
+  }
+
+  bool _run(int base) {
+    while (_left.length > base) {
+      final a = _left.removeLast();
+      final b = _right.removeLast();
+      if (!_step(a: a, b: b)) return false;
+    }
+    return true;
+  }
+
+  bool _step({required Object? a, required Object? b}) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null) return false;
+    if (a is String || a is bool) return a == b;
+    if (a is num) return b is num ? areNumbersEqual(a: a, b: b) : a == b;
+    if (a is Parity) return b is Parity && _parity(a: a, b: b);
+    final kind = ValueKind.of(a);
+    if (kind != ValueKind.of(b)) return false;
+    if (kind == ValueKind.scalar) return a == b;
+    if (++_containers > trackFrom && !_memory.add(a: a, b: b)) return true;
+    return switch (kind) {
+      ValueKind.set => _sets(a: a as Set<Object?>, b: b as Set<Object?>),
+      ValueKind.map => _maps(a: a as Map<Object?, Object?>, b: b as Map<Object?, Object?>),
+      _ => _sequences(a: a as Iterable<Object?>, b: b as Iterable<Object?>),
     };
   }
 
-  /// Whether [a] and [b], two [Parity] values that are not identical,
-  /// have the same runtime type and the same props.
-  bool parities({required Parity a, required Parity b}) {
-    if (a.runtimeType != b.runtimeType) return false;
-    final depth = tracker.depth;
-    final entry = tracker.enter(a: a, b: b);
-    if (entry == CycleEntry.looped) return true;
-    while (depth >= _sinks.length) {
-      _sinks.add(PropsSink.comparing(this));
-    }
-    final sink = _sinks[depth]..startCollect();
+  bool _parity({required Parity a, required Parity b}) {
+    final expectedA = _expectedA;
+    final expectedB = _expectedB;
+    _expectedA = a;
+    _expectedB = b;
+    _isDeferred = false;
+    final bool isEqual;
+    final bool isDeferred;
     try {
-      b.props(sink);
-      sink.startCompare();
-      a.props(sink);
-      return sink.isMatching;
+      isEqual = a == b;
     } finally {
-      sink.clear();
-      tracker.leave(entry);
+      isDeferred = _isDeferred;
+      _isDeferred = false;
+      _expectedA = expectedA;
+      _expectedB = expectedB;
     }
+    if (!isDeferred || !isEqual) return isEqual;
+    if (a.runtimeType != b.runtimeType) return false;
+    if (++_containers > trackFrom && !_memory.add(a: a, b: b)) return true;
+    final left = propsOf(a);
+    final right = propsOf(b);
+    if (left.length != right.length) return false;
+    _pushAll(a: left, b: right);
+    return true;
+  }
+
+  bool _sequences({required Iterable<Object?> a, required Iterable<Object?> b}) {
+    final left = a is List<Object?> ? a : List<Object?>.of(a);
+    final right = b is List<Object?> ? b : List<Object?>.of(b);
+    if (left.length != right.length) return false;
+    _pushAll(a: left, b: right);
+    return true;
+  }
+
+  void _pushAll({required List<Object?> a, required List<Object?> b}) {
+    for (var index = a.length - 1; index >= 0; index--) {
+      _left.add(a[index]);
+      _right.add(b[index]);
+    }
+  }
+
+  bool _sets({required Set<Object?> a, required Set<Object?> b}) {
+    if (a.length != b.length) return false;
+    final right = List<Object?>.of(b);
+    final buckets = _bucketsOf(right);
+    final taken = List<bool>.filled(right.length, false);
+    for (final element in a) {
+      final index = _free(element: element, right: right, taken: taken, bucket: buckets[_deepHasher.hash(element)]);
+      if (index < 0) return false;
+      taken[index] = true;
+    }
+    return true;
+  }
+
+  bool _maps({required Map<Object?, Object?> a, required Map<Object?, Object?> b}) {
+    if (a.length != b.length) return false;
+    final keys = <Object?>[];
+    final values = <Object?>[];
+    for (final MapEntry(:key, :value) in b.entries) {
+      keys.add(key);
+      values.add(value);
+    }
+    final buckets = _bucketsOf(keys);
+    final taken = List<bool>.filled(keys.length, false);
+    for (final MapEntry(:key, :value) in a.entries) {
+      final bucket = buckets[_deepHasher.hash(key)];
+      var found = -1;
+      var isAmbiguous = false;
+      for (final index in bucket ?? const <int>[]) {
+        if (taken[index] || !equal(a: key, b: keys[index])) continue;
+        if (found >= 0) {
+          isAmbiguous = true;
+          break;
+        }
+        found = index;
+      }
+      if (found < 0) return false;
+      if (isAmbiguous) {
+        found = -1;
+        for (final index in bucket!) {
+          if (!taken[index] && equal(a: key, b: keys[index]) && equal(a: value, b: values[index])) {
+            found = index;
+            break;
+          }
+        }
+        if (found < 0) return false;
+      } else {
+        _left.add(value);
+        _right.add(values[found]);
+      }
+      taken[found] = true;
+    }
+    return true;
+  }
+
+  int _free({
+    required Object? element,
+    required List<Object?> right,
+    required List<bool> taken,
+    required List<int>? bucket,
+  }) {
+    for (final index in bucket ?? const <int>[]) {
+      if (!taken[index] && equal(a: element, b: right[index])) return index;
+    }
+    return -1;
+  }
+
+  static Map<int, List<int>> _bucketsOf(List<Object?> values) {
+    final buckets = <int, List<int>>{};
+    for (var index = 0; index < values.length; index++) {
+      (buckets[_deepHasher.hash(values[index])] ??= <int>[]).add(index);
+    }
+    return buckets;
   }
 }
