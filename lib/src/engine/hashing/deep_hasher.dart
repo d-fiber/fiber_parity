@@ -29,76 +29,155 @@
 
 part of '../../fiber_parity.dart';
 
-/// The hasher of the isolate, behind `hashCode` of [Parity] and
-/// [DeepEquality.hash].
+/// The hash codes of [Parity] and [DeepEquality].
 final DeepHasher _deepHasher = DeepHasher._();
 
-/// Builds hash codes that agree with the [DeepComparer]: equal values,
-/// collections included, get the same hash code.
+/// Builds deep hash codes that agree with [DeepComparer], with a stack of
+/// frames of its own rather than the call stack, so that a value nested
+/// thousands of levels deep hashes without a stack overflow.
 ///
-/// A hash that meets a loop stops at once and, back at the top, falls back
-/// to [ValueShape.loopedHash], which two equal values share whatever the
-/// shape of their loops. The props of a [Parity] value go through a
-/// `PropsSink` kept from one call to the next, so a hash allocates nothing
-/// once warm.
+/// A value that holds itself gets the hash code of its kind and size, the
+/// same for every loop of the same values: past [trackFrom] levels, the
+/// values on the path are watched, and a value met again on its own path
+/// marks the hash as looped and ends the walk.
 final class DeepHasher {
-  /// The loops of the hash under way.
-  final ValueTracker tracker = ValueTracker();
-  final List<PropsSink> _sinks = <PropsSink>[];
+  /// How deep the path goes before its values are watched for loops.
+  static const int trackFrom = 32;
+
+  final List<HashFrame> _frames = <HashFrame>[];
+  final HashSet<Object> _path = HashSet<Object>.identity();
+  int _top = 0;
+  int _calls = 0;
+  bool _isLooped = false;
+  Object? _expected;
+  bool _isDeferred = false;
 
   DeepHasher._();
 
-  /// The hash code of any [value], in agreement with the comparer.
+  /// The deep hash code of [value].
   int hash(Object? value) {
-    if (value == null) return 0;
-    if (tracker.depth != 0) return hashOf(value);
+    final leaf = _leafOf(value);
+    if (leaf != null) return leaf;
+    final root = value!;
+    final base = _top;
+    _calls++;
     try {
-      final hash = hashOf(value);
-      return tracker.isLooped ? ValueShape.of(value).loopedHash(value) : hash;
+      final hash = _run(base: base, root: root);
+      return _calls == 1 && _isLooped ? _loopedHashOf(root) : hash;
     } finally {
-      tracker.takeLoop();
+      while (_top > base) {
+        _pop();
+      }
+      if (--_calls == 0) _isLooped = false;
     }
   }
 
-  /// The hash code of [value], from its runtime type and its props.
+  /// The `hashCode` of [Parity].
+  ///
+  /// When a hash code being built asks a field for its `hashCode`, it
+  /// answers at once and lets the hasher read the fields on its own stack.
   int hashParity(Parity value) {
-    if (tracker.depth != 0) return _propsHash(value);
-    try {
-      final hash = _propsHash(value);
-      return tracker.isLooped ? value.runtimeType.hashCode : hash;
-    } finally {
-      tracker.takeLoop();
+    if (identical(value, _expected)) {
+      _expected = null;
+      _isDeferred = true;
+      return 0;
     }
+    return hash(value);
   }
 
-  /// The hash code of [value] inside the hash of another value.
-  int hashOf(Object? value) {
-    if (value == null || tracker.isLooped) return 0;
+  int? _leafOf(Object? value) {
+    if (value == null) return 0;
     if (value is String || value is int || value is bool) return value.hashCode;
-    if (value is Parity) return value.hashCode;
-    final shape = ValueShape.of(value);
-    return switch (shape) {
-      ParityShape() => shape.hash(hasher: this, value: value),
-      ScalarShape() => shape.hash(hasher: this, value: value),
-      SequenceShape() => shape.hash(hasher: this, value: value),
-      SetShape() => shape.hash(hasher: this, value: value),
-      MapShape() => shape.hash(hasher: this, value: value),
-    };
+    if (value is double) return value.isNaN ? nanHash : value.hashCode;
+    return ValueKind.of(value) == ValueKind.scalar ? value.hashCode : null;
   }
 
-  int _propsHash(Parity value) {
-    final depth = tracker.depth;
-    final entry = tracker.enter(value);
-    if (entry == CycleEntry.looped) return loopHash;
-    while (depth >= _sinks.length) {
-      _sinks.add(PropsSink.hashing(this));
+  int _run({required int base, required Object root}) {
+    _push(root);
+    var result = 0;
+    while (_top > base && !_isLooped) {
+      final frame = _frames[_top - 1];
+      if (frame.index < frame.children.length) {
+        final child = frame.children[frame.index++];
+        final leaf = _childHash(child);
+        if (leaf != null) frame.add(leaf);
+        continue;
+      }
+      final hash = frame.finish();
+      _pop();
+      if (_top > base) {
+        _frames[_top - 1].add(hash);
+      } else {
+        result = hash;
+      }
     }
-    final sink = _sinks[depth]..startHash(value.runtimeType.hashCode);
-    try {
-      value.props(sink);
-      return sink.hash;
-    } finally {
-      tracker.leave(entry);
-    }
+    return result;
   }
+
+  int? _childHash(Object? child) {
+    final leaf = _leafOf(child);
+    if (leaf != null) return leaf;
+    final value = child!;
+    if (value is Parity) {
+      final own = _ownHash(value);
+      if (own != null) return own;
+    }
+    if (_top >= trackFrom && _path.contains(value)) {
+      _isLooped = true;
+      return loopHash;
+    }
+    _push(value);
+    return null;
+  }
+
+  int? _ownHash(Parity value) {
+    final expected = _expected;
+    _expected = value;
+    _isDeferred = false;
+    final int hash;
+    final bool isDeferred;
+    try {
+      hash = value.hashCode;
+    } finally {
+      isDeferred = _isDeferred;
+      _isDeferred = false;
+      _expected = expected;
+    }
+    if (!isDeferred) return hash;
+    return hash == 0 ? null : value.hashCode;
+  }
+
+  void _push(Object value) {
+    if (_top == _frames.length) _frames.add(HashFrame());
+    final frame = _frames[_top++];
+    final kind = ValueKind.of(value);
+    frame.start(
+      value: value,
+      kind: kind,
+      children: switch (value) {
+        final Parity parity => propsOf(parity),
+        final List<Object?> list => list,
+        final Map<Object?, Object?> map => <Object?>[
+          for (final MapEntry(:key, :value) in map.entries) ...<Object?>[key, value],
+        ],
+        final Iterable<Object?> values => List<Object?>.of(values),
+        _ => const <Object?>[],
+      },
+    );
+    if (_top > trackFrom) frame.isOnPath = _path.add(value);
+  }
+
+  void _pop() {
+    final frame = _frames[--_top];
+    if (frame.isOnPath) _path.remove(frame.value);
+    frame.clear();
+  }
+
+  static int _loopedHashOf(Object value) => switch (value) {
+    Parity() => value.runtimeType.hashCode,
+    Set<Object?>() => combineHash(hash: _setSeed, value: value.length),
+    Map<Object?, Object?>() => combineHash(hash: _mapSeed, value: value.length),
+    Iterable<Object?>() => combineHash(hash: _sequenceSeed, value: value.length),
+    _ => loopHash,
+  };
 }

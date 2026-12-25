@@ -35,8 +35,13 @@
 /// NaN and every NaN has [nanHash]. `0.0 == -0.0` and their hash codes
 /// already agree in Dart, so they need no rule.
 ///
+/// On the VM, `==` of an `int` and a `double` rounds the `int`, so
+/// `9007199254740993 == 9007199254740992.0` while their hash codes differ:
+/// [areNumbersEqual] compares them exactly instead.
+///
 /// ```dart
 /// areBothNaN(a: double.nan, b: double.nan); // true
+/// areNumbersEqual(a: 1, b: 1.0); // true
 /// ```
 library;
 
@@ -50,3 +55,13 @@ bool isNaNValue(Object? value) => value is double && value.isNaN;
 /// Whether [a] and [b] are both NaN, and so equal.
 @pragma('vm:prefer-inline')
 bool areBothNaN({required Object a, required Object b}) => a is double && b is double && a.isNaN && b.isNaN;
+
+/// Whether [a] and [b] are the same number: NaN equals NaN, and an `int`
+/// equals a `double` only when the `double` holds exactly that `int`.
+bool areNumbersEqual({required num a, required num b}) {
+  if (a is double && b is double) return a == b || (a.isNaN && b.isNaN);
+  if (a is int && b is int) return a == b;
+  final whole = a is int ? a : b as int;
+  final decimal = a is double ? a : b as double;
+  return decimal == decimal.truncateToDouble() && decimal.abs() < 9223372036854775808.0 && decimal.toInt() == whole;
+}

@@ -29,27 +29,28 @@
 
 part of '../../fiber_parity.dart';
 
-/// A [Parity] value inside another value.
-///
-/// It is compared, hashed and written by its own `==`, `hashCode` and
-/// `toString`, so a class that overrides one of them is heard; those of
-/// [Parity] walk its props in turn.
-final class ParityShape extends ValueShape {
-  const ParityShape._();
+/// The [ParityProps] that keeps the fields a [Parity] gives, in order.
+final class PropsCollector extends ParityProps {
+  /// The values of the fields.
+  final List<Object?> values;
+
+  /// The names of the fields, when they are kept.
+  final List<String>? names;
+
+  /// A collector of the fields into [values], and of their names into
+  /// [names] when given.
+  PropsCollector({required this.values, this.names});
 
   @override
-  bool equals({required DeepComparer comparer, required Object a, required Object b}) => a == b;
+  void value(String name, Object? value) {
+    names?.add(name);
+    values.add(value);
+  }
+}
 
-  @override
-  int hash({required DeepHasher hasher, required Object value}) => value.hashCode;
-
-  @override
-  int loopedHash(Object value) => value.runtimeType.hashCode;
-
-  @override
-  void render({required DeepRenderer renderer, required StringBuffer buffer, required Object value}) =>
-      buffer.write(value.toString());
-
-  @override
-  bool needsDeepSearch(Object? value) => false;
+/// The values of the fields of [value].
+List<Object?> propsOf(Parity value) {
+  final values = <Object?>[];
+  value.props(PropsCollector(values: values));
+  return values;
 }

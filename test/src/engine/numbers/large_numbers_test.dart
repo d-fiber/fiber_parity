@@ -27,19 +27,56 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-part of '../../fiber_parity.dart';
+@TestOn('vm')
+library;
 
-/// What a `PropsSink` does with each prop it is given.
-enum PropsSinkMode {
-  /// Keeps each value, those of the right-hand side of `==`.
-  collect,
+import 'package:test/test.dart';
 
-  /// Compares each value with the one kept at the same place.
-  compare,
+import '../../../support/models.dart';
 
-  /// Mixes the hash code of each value into one hash code.
-  hash,
+void main() {
+  test('an int equals a double only when the double holds it exactly', () {
+    // Arrange
+    final whole = Holder(int.parse('9007199254740993'));
+    final decimal = Holder(double.parse('9007199254740992'));
 
-  /// Writes each prop as `name: value`.
-  write,
+    // Act
+    final isEqual = whole == decimal;
+
+    // Assert
+    expect(isEqual, isFalse);
+    expect(Holder(int.parse('9007199254740992')), decimal);
+    expect(Holder(int.parse('9007199254740992')).hashCode, decimal.hashCode);
+  });
+
+  test('equality of numbers stays transitive past 2^53', () {
+    // Arrange
+    final a = Holder(int.parse('9007199254740993'));
+    final b = Holder(double.parse('9007199254740992'));
+    final c = Holder(int.parse('9007199254740992'));
+
+    // Act
+    final isTransitive = !(a == b && b == c) || a == c;
+
+    // Assert
+    expect(isTransitive, isTrue);
+  });
+
+  test('1 equals 1.0 and 0 equals -0.0, with the same hash codes', () {
+    // Arrange
+    const one = Holder(1);
+    const zero = Holder(0);
+
+    // Act
+    final isOneEqual = one == const Holder(1.0);
+    final isZeroEqual = zero == const Holder(-0.0);
+
+    // Assert
+    expect(isOneEqual, isTrue);
+    expect(isZeroEqual, isTrue);
+    expect(one.hashCode, const Holder(1.0).hashCode);
+    expect(zero.hashCode, const Holder(-0.0).hashCode);
+    expect(const Holder(1), isNot(const Holder(1.5)));
+    expect(const Holder(1), isNot(const Holder(double.infinity)));
+  });
 }

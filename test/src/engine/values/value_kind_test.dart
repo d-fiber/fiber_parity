@@ -33,86 +33,41 @@ import 'package:test/test.dart';
 import '../../../support/models.dart';
 
 void main() {
-  test('a Parity value has the Parity shape', () {
+  test('a Parity value is of the parity kind', () {
     // Arrange
     const point = Point(x: 1, y: 2);
 
     // Act
-    final shape = ValueShape.of(point);
+    final kind = ValueKind.of(point);
 
     // Assert
-    expect(shape, isA<ParityShape>());
+    expect(kind, ValueKind.parity);
   });
 
-  test('sets, maps, lists and other iterables each have their shape', () {
+  test('sets, maps, lists and other iterables each have their kind', () {
     // Arrange
-    final lazy = <int>[1, 2].where((value) => value > 0);
+    final lazy = <int>[1].map((value) => value);
 
     // Act
-    final shapes = <ValueShape>[
-      ValueShape.of(<int>{1}),
-      ValueShape.of(<int, int>{1: 1}),
-      ValueShape.of(<int>[1]),
-      ValueShape.of(lazy),
+    final kinds = <ValueKind>[
+      ValueKind.of(<int>{1}),
+      ValueKind.of(<int, int>{1: 1}),
+      ValueKind.of(<int>[1]),
+      ValueKind.of(lazy),
     ];
 
     // Assert
-    expect(shapes[0], isA<SetShape>());
-    expect(shapes[1], isA<MapShape>());
-    expect(shapes[2], isA<SequenceShape>());
-    expect(shapes[3], isA<SequenceShape>());
+    expect(kinds, <ValueKind>[ValueKind.set, ValueKind.map, ValueKind.sequence, ValueKind.sequence]);
   });
 
   test('numbers, texts, null and other objects are scalars', () {
     // Arrange
-    final values = <Object?>[1, 1.5, double.nan, 'a', true, null, Object()];
+    final values = <Object?>[1, 1.5, double.nan, 'a', true, null, const Colliding(1)];
 
     // Act
-    final shapes = values.map(ValueShape.of);
+    final kinds = values.map(ValueKind.of);
 
     // Assert
-    expect(shapes, everyElement(isA<ScalarShape>()));
-  });
-
-  test('each shape is one constant object', () {
-    // Arrange
-    final first = ValueShape.of(<int>[1]);
-
-    // Act
-    final second = ValueShape.of(<String>['a']);
-
-    // Assert
-    expect(identical(first, second), isTrue);
-  });
-
-  test('only collections and NaN need a deep search in a set or a map', () {
-    // Arrange
-    final values = <Object?>[<int>[], <int>{}, <int, int>{}, double.nan];
-
-    // Act
-    final deep = values.where((value) => ValueShape.of(value).needsDeepSearch(value));
-    final flat = <Object?>[
-      1,
-      'a',
-      null,
-      const Point(x: 1, y: 2),
-    ].where((value) => ValueShape.of(value).needsDeepSearch(value));
-
-    // Assert
-    expect(deep, hasLength(4));
-    expect(flat, isEmpty);
-  });
-
-  test('a looped hash keeps only the length, so equal loops agree', () {
-    // Arrange
-    final shape = ValueShape.of(<int>[]);
-
-    // Act
-    final short = shape.loopedHash(<int>[1, 2]);
-    final long = shape.loopedHash(<int>[1, 2, 3]);
-
-    // Assert
-    expect(shape.loopedHash(<int>[3, 4]), short);
-    expect(long, isNot(short));
+    expect(kinds, everyElement(ValueKind.scalar));
   });
 }

@@ -27,30 +27,33 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-/// How a `PairTracker` or a `ValueTracker` let a value in.
-///
-/// The caller hands it back when it leaves, so the tracker knows whether
-/// the value was kept on its stack:
-///
-/// ```dart
-/// final entry = tracker.enter(list);
-/// if (entry == CycleEntry.looped) return loopHash;
-/// try {
-///   return hashOfElements(list);
-/// } finally {
-///   tracker.leave(entry);
-/// }
-/// ```
-enum CycleEntry {
-  /// The value is already being walked: it holds itself, so the walk stops
-  /// here and nothing is to be left.
-  looped,
+part of '../../fiber_parity.dart';
 
-  /// The value was let in without being kept, too shallow to be part of a
-  /// loop worth looking for.
-  entered,
+/// What a value is to the deep equality: a [Parity], a set, a map, another
+/// iterable, or a scalar compared with `==`.
+enum ValueKind {
+  /// A [Parity] value, compared by its fields.
+  parity,
 
-  /// The value was let in and kept on the stack, to be found again if it
-  /// holds itself.
-  kept,
+  /// A set, compared in any order.
+  set,
+
+  /// A map, compared by its keys in any order.
+  map,
+
+  /// A list or any other iterable that is not a set, compared in order.
+  sequence,
+
+  /// Anything else, compared with `==`.
+  scalar;
+
+  /// The kind of [value].
+  @pragma('vm:prefer-inline')
+  static ValueKind of(Object? value) {
+    if (value is Parity) return parity;
+    if (value is Set<Object?>) return set;
+    if (value is Map<Object?, Object?>) return map;
+    if (value is Iterable<Object?>) return sequence;
+    return scalar;
+  }
 }

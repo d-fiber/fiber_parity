@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'dart:collection';
+
 import 'package:collection/collection.dart';
-import 'package:fiber_parity/src/engine/cycles/cycle_entry.dart';
-import 'package:fiber_parity/src/engine/cycles/pair_tracker.dart';
-import 'package:fiber_parity/src/engine/cycles/value_tracker.dart';
+import 'package:fiber_parity/src/engine/equality/pair_memory.dart';
 import 'package:fiber_parity/src/engine/hashing/hash_mixer.dart';
 import 'package:fiber_parity/src/engine/numbers/number_rules.dart';
 import 'package:fiber_parity/src/parity_ignore.dart';
@@ -39,15 +39,10 @@ import 'package:meta/meta.dart';
 part 'deep_equality.dart';
 part 'engine/equality/deep_comparer.dart';
 part 'engine/hashing/deep_hasher.dart';
-part 'engine/props/props_sink.dart';
-part 'engine/props/props_sink_mode.dart';
+part 'engine/hashing/hash_frame.dart';
+part 'engine/props/props_collector.dart';
 part 'engine/rendering/deep_renderer.dart';
-part 'engine/shapes/map_shape.dart';
-part 'engine/shapes/parity_shape.dart';
-part 'engine/shapes/scalar_shape.dart';
-part 'engine/shapes/sequence_shape.dart';
-part 'engine/shapes/set_shape.dart';
-part 'engine/shapes/value_shape.dart';
+part 'engine/values/value_kind.dart';
 part 'parity_props.dart';
 
 /// A value compared by its fields rather than by its identity.
@@ -118,7 +113,8 @@ part 'parity_props.dart';
 /// give it `List.unmodifiable` when it comes from outside.
 ///
 /// A value that holds itself, through a list for instance, compares, hashes
-/// and prints without overflowing the stack.
+/// and prints without overflowing the stack, and so does a value nested
+/// thousands of levels deep.
 @immutable
 mixin Parity {
   /// Names each field that makes this value what it is, with its value.
