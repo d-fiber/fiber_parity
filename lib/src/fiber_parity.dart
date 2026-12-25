@@ -77,7 +77,9 @@ part 'parity_props.dart';
 /// How the fields are compared:
 ///
 /// - a list, or any other iterable that is not a set, compares element by
-///   element, in order, at any depth;
+///   element, in order, at any depth, whatever its type: `[1, 2]` equals a
+///   `Queue` of `1, 2` and `[1, 2].map((value) => value)`. A lazy iterable
+///   runs again at each `==` and `hashCode`, so a field holds a [List];
 /// - a set compares in any order, a map by its keys in any order and the
 ///   value of each key;
 /// - a list never equals a set, nor a map;

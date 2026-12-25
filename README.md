@@ -22,7 +22,7 @@ A class mixes in `Parity` and names its fields in `props`. It then gets an `==` 
 ## Features
 
 - **No build step.** The fields are named in one method: no generated file, no `build_runner`, and `const` constructors keep working.
-- **Deep by default.** Lists compare element by element, sets and maps in any order, at any depth, and a list never equals a set.
+- **Deep by default.** Lists compare element by element, sets and maps in any order, at any depth, and a list never equals a set. A list equals any other iterable of the same elements in order, such as a `Queue`; a lazy iterable runs again at each comparison, so give a field a `List`.
 - **Predictable numbers.** `double.nan` equals itself and `0.0` equals `-0.0` on every platform, so a value that holds a NaN stays found in a `Set`.
 - **Safe with loops and depth.** A value that holds itself through a list or a map stops at the loop, and a value nested a hundred thousand levels deep compares, hashes and prints, without overflowing the stack.
 - **Readable output.** `toString` names each field, as `Point(x: 1, y: 2)`, in debug and in release.
