@@ -31,6 +31,8 @@
 // identity: none of them is const.
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
+import 'dart:collection';
+
 import 'package:test/test.dart';
 
 import '../../../support/models.dart';
@@ -172,6 +174,17 @@ void main() {
         }),
       ),
     );
+  });
+
+  test('a list equals any other iterable of the same elements in order', () {
+    // Arrange
+    final list = Holder(<int>[1, 2]);
+
+    // Act
+    final queue = Holder(Queue<int>.of(<int>[1, 2]));
+
+    // Assert
+    expect(<bool>[list == queue, queue == list, list.hashCode == queue.hashCode], <bool>[true, true, true]);
   });
 
   test('a list never equals a set or a map', () {
