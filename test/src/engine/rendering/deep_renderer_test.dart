@@ -102,4 +102,39 @@ void main() {
     // Assert
     expect(text, 'Holder(value: Credentials(user: ada))');
   });
+
+  group('a text with quotes, backslashes or line breaks', () {
+    test('quotes a text so that it cannot pass for another field', () {
+      // Arrange
+      const forged = Holder("a', other: 'b");
+
+      // Act
+      final text = forged.toString();
+
+      // Assert
+      expect(text, r"Holder(value: 'a\', other: \'b')");
+    });
+
+    test('writes a line break inside a text escaped, on one line', () {
+      // Arrange
+      const holder = Holder('first\nHolder(value: forged)');
+
+      // Act
+      final text = holder.toString();
+
+      // Assert
+      expect(text, r"Holder(value: 'first\nHolder(value: forged)')");
+    });
+
+    test('writes a backslash and a control character escaped', () {
+      // Arrange
+      const holder = Holder('a\\b\u001b[31m\t');
+
+      // Act
+      final text = holder.toString();
+
+      // Assert
+      expect(text, r"Holder(value: 'a\\b\x1B[31m\t')");
+    });
+  });
 }
