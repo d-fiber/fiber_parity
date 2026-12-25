@@ -1,9 +1,16 @@
-## 1.1.0
+## 2.0.0
 
-* Compares the values of a map keyed by NaN: `{double.nan: 1}` no longer equals `{double.nan: 2}`, its hash code depends on its values, and `toString` shows them.
-* Keeps `==` symmetric, and its hash code in agreement, when a set or a map has an equality of its own, such as `Map.identity()` or a `SplayTreeSet` with a comparator: their elements and keys are matched by the deep equality on both sides.
+### Breaking changes
+
+* A map keyed by NaN compares its values: `{double.nan: 1}` no longer equals `{double.nan: 2}`, its hash code depends on its values, and `toString` shows them instead of `null`. Nothing to change in code that relied on the documented behaviour; a test that expected `null` in `toString` now sees the value.
+* A set or a map with an equality of its own, such as `Map.identity()`, a `SplayTreeSet` with a comparator or a `LinkedHashMap(equals: ...)`, is matched by the deep equality on both sides, never by its own `contains`: a case-insensitive set no longer equals a set that differs by case, and an identity map now equals a map of equal keys built apart. To keep a custom equality, wrap the collection in a `Parity` that overrides `==` and `hashCode`.
+* An `int` equals a `double` only when the `double` holds exactly that `int`: on the VM, `9007199254740993` no longer equals `9007199254740992.0`. Convert the values to one type before they reach a parity if the rounding was intended.
+
+### Fixes
+
 * Compares, hashes and prints values nested a hundred thousand levels deep, lists, maps or chains of parities, without a `StackOverflowError`: the walks keep their own stack instead of the call stack.
-* Compares an `int` with a `double` exactly: `9007199254740993` no longer equals `9007199254740992.0` on the VM, so equal values always share a hash code and equality stays transitive.
+* Keeps `hashCode` in agreement with `==` and `==` symmetric and transitive in the cases above.
+* Nested parities still use their own `==`, `hashCode` and `toString` when they override them.
 
 ## 1.0.1
 
