@@ -1,3 +1,13 @@
+## 3.0.0
+
+### Breaking changes
+
+* `toString` escapes the texts it quotes: a backslash is written `\\`, a single quote `\'`, a line feed `\n`, a carriage return `\r`, a tab `\t`, and any other control character as `\x1B`. A text such as `"a', other: 'b"` no longer reads as a second field, and a text with a line break stays on one line, so a log line cannot be forged through a field. Code or tests that compare the `toString` of a value holding such texts see the escaped form; texts without them print as before.
+
+### Documentation
+
+* The README and the `Parity` docs say that a list equals any other iterable of the same elements in order, such as a `Queue`, and that a lazy iterable runs again at each `==` and `hashCode`, so a field holds a `List`.
+
 ## 2.0.0
 
 ### Breaking changes

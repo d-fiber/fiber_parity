@@ -149,8 +149,11 @@ mixin Parity {
 
   /// The type and each field by name, as `Task(id: '1', title: 'Pay')`.
   ///
-  /// Texts are quoted, so `''` and `'null'` read apart from `null`. Override
-  /// it to hide a field, such as a password.
+  /// Texts are quoted, so `''` and `'null'` read apart from `null`, and
+  /// their backslashes, quotes, line breaks and control characters are
+  /// escaped, so a text stays on one line and never reads as another field:
+  /// `Note(text: 'it\'s\nnew')`. Override it to hide a field, such as a
+  /// password.
   @override
   String toString() => _deepRenderer.describe(this);
 }

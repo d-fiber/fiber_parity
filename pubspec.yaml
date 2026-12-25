@@ -2,7 +2,7 @@ name: fiber_parity
 description: >-
   Value equality for immutable Dart classes without code generation: a deep ==,
   hashCode and toString built from the fields named in props.
-version: 2.0.0
+version: 3.0.0
 repository: https://github.com/d-fiber/fiber_parity
 
 environment:
