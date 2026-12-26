@@ -72,7 +72,7 @@ final class DeepRenderer {
     final buffer = StringBuffer();
     final base = _steps.length;
     try {
-      _open(buffer: buffer, value: value);
+      _start(buffer: buffer, value: value);
       _run(buffer: buffer, base: base);
     } finally {
       while (_steps.length > base) {
@@ -102,10 +102,19 @@ final class DeepRenderer {
   void _write({required StringBuffer buffer, required Object? value}) {
     if (value == null) return buffer.write('null');
     if (value is String) {
-      buffer
-        ..write("'")
-        ..write(value)
-        ..write("'");
+      buffer.write("'");
+      for (final unit in value.codeUnits) {
+        buffer.write(switch (unit) {
+          0x5C => r'\\',
+          0x27 => r"\'",
+          0x0A => r'\n',
+          0x0D => r'\r',
+          0x09 => r'\t',
+          < 0x20 || (>= 0x7F && <= 0x9F) => '\\x${unit.toRadixString(16).toUpperCase().padLeft(2, '0')}',
+          _ => String.fromCharCode(unit),
+        });
+      }
+      buffer.write("'");
       return;
     }
     final kind = ValueKind.of(value);
@@ -123,7 +132,7 @@ final class DeepRenderer {
       });
       return;
     }
-    _open(buffer: buffer, value: value);
+    _start(buffer: buffer, value: value);
   }
 
   String? _ownText(Parity value) {
@@ -143,7 +152,7 @@ final class DeepRenderer {
     return text.isEmpty ? null : value.toString();
   }
 
-  void _open({required StringBuffer buffer, required Object value}) {
+  void _start({required StringBuffer buffer, required Object value}) {
     _path.add(value);
     _push(step: RenderStep.leave, item: value);
     switch (value) {

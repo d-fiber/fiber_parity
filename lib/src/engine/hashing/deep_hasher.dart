@@ -43,7 +43,6 @@ final DeepHasher _deepHasher = DeepHasher._();
 final class DeepHasher {
   /// How deep the path goes before its values are watched for loops.
   static const int trackFrom = 32;
-
   final List<HashFrame> _frames = <HashFrame>[];
   final HashSet<Object> _path = HashSet<Object>.identity();
   int _top = 0;

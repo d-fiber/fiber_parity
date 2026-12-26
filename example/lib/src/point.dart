@@ -31,13 +31,12 @@ import 'package:fiber_parity/fiber_parity.dart';
 
 class Point with Parity {
   final int x;
-
   final int y;
 
   const Point({required this.x, required this.y});
 
   @override
   void props(ParityProps props) => props
-    ..value('x', x)
-    ..value('y', y);
+    ..value(name: 'x', value: x)
+    ..value(name: 'y', value: y);
 }

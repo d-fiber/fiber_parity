@@ -38,34 +38,34 @@ void main() {
     const b = ColoredPoint(x: 1, y: 2, color: 'red');
     var equal = 0;
     var hash = 0;
-    final watch = Stopwatch()..start();
+    final stopwatch = Stopwatch()..start();
 
     // Act
     for (var step = 0; step < 1000000; step++) {
       if (a == b) equal++;
       hash ^= a.hashCode;
     }
-    watch.stop();
+    stopwatch.stop();
 
     // Assert
     expect(equal, 1000000);
     expect(hash, isNotNull);
-    expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 5)));
   });
 
   test('two sets of 10 000 values compare in time', () {
     // Arrange
     final a = Holder(<Point>{for (var index = 0; index < 10000; index++) Point(x: index, y: index)});
     final b = Holder(<Point>{for (var index = 9999; index >= 0; index--) Point(x: index, y: index)});
-    final watch = Stopwatch()..start();
+    final stopwatch = Stopwatch()..start();
 
     // Act
     final isEqual = a == b;
-    watch.stop();
+    stopwatch.stop();
 
     // Assert
     expect(isEqual, isTrue);
-    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 2)));
   });
 
   test('a lazy iterable of 10 000 values compares in time', () {
@@ -73,14 +73,14 @@ void main() {
     final values = List<int>.generate(10000, (index) => index);
     final a = Holder(values.map((value) => value));
     final b = Holder(values.map((value) => value));
-    final watch = Stopwatch()..start();
+    final stopwatch = Stopwatch()..start();
 
     // Act
     final isEqual = a == b;
-    watch.stop();
+    stopwatch.stop();
 
     // Assert
     expect(isEqual, isTrue);
-    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 1)));
   });
 }

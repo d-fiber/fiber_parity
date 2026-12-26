@@ -31,13 +31,12 @@ import 'package:fiber_parity/fiber_parity.dart';
 
 final class Node with Parity {
   final String name;
-
   final List<Node> links;
 
   const Node({required this.name, required this.links});
 
   @override
   void props(ParityProps props) => props
-    ..value('name', name)
-    ..value('links', links);
+    ..value(name: 'name', value: name)
+    ..value(name: 'links', value: links);
 }

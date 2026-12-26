@@ -62,9 +62,9 @@ part 'parity_props.dart';
 ///
 ///   @override
 ///   void props(ParityProps props) => props
-///     ..value('id', id)
-///     ..value('title', title)
-///     ..value('tags', tags);
+///     ..value(name: 'id', value: id)
+///     ..value(name: 'title', value: title)
+///     ..value(name: 'tags', value: tags);
 /// }
 ///
 /// final a = Task(id: '1', title: 'Pay', tags: ['home']);
@@ -77,7 +77,9 @@ part 'parity_props.dart';
 /// How the fields are compared:
 ///
 /// - a list, or any other iterable that is not a set, compares element by
-///   element, in order, at any depth;
+///   element, in order, at any depth, whatever its type: `[1, 2]` equals a
+///   `Queue` of `1, 2` and `[1, 2].map((value) => value)`. A lazy iterable
+///   runs again at each `==` and `hashCode`, so a field holds a [List];
 /// - a set compares in any order, a map by its keys in any order and the
 ///   value of each key;
 /// - a list never equals a set, nor a map;
@@ -102,7 +104,7 @@ part 'parity_props.dart';
 ///   @override
 ///   void props(ParityProps props) {
 ///     super.props(props);
-///     props.value('color', color);
+///     props.value(name: 'color', value: color);
 ///   }
 /// }
 /// ```
@@ -127,8 +129,8 @@ mixin Parity {
   /// ```dart
   /// @override
   /// void props(ParityProps props) => props
-  ///   ..value('id', id)
-  ///   ..value('title', title);
+  ///   ..value(name: 'id', value: id)
+  ///   ..value(name: 'title', value: title);
   /// ```
   ///
   /// A field left out on purpose, such as a cache, carries [ParityIgnore].
@@ -147,8 +149,11 @@ mixin Parity {
 
   /// The type and each field by name, as `Task(id: '1', title: 'Pay')`.
   ///
-  /// Texts are quoted, so `''` and `'null'` read apart from `null`. Override
-  /// it to hide a field, such as a password.
+  /// Texts are quoted, so `''` and `'null'` read apart from `null`, and
+  /// their backslashes, quotes, line breaks and control characters are
+  /// escaped, so a text stays on one line and never reads as another field:
+  /// `Note(text: 'it\'s\nnew')`. Override it to hide a field, such as a
+  /// password.
   @override
   String toString() => _deepRenderer.describe(this);
 }

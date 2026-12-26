@@ -31,16 +31,14 @@ import 'package:fiber_parity/fiber_parity.dart';
 
 final class Task with Parity {
   final String id;
-
   final String title;
-
   final List<String> tags;
 
   const Task({required this.id, required this.title, this.tags = const []});
 
   @override
   void props(ParityProps props) => props
-    ..value('id', id)
-    ..value('title', title)
-    ..value('tags', tags);
+    ..value(name: 'id', value: id)
+    ..value(name: 'title', value: title)
+    ..value(name: 'tags', value: tags);
 }

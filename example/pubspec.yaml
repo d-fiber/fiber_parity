@@ -3,7 +3,7 @@ description: Value objects with Parity, a subclass, an ignored field and a value
 publish_to: none
 
 environment:
-  sdk: ">=3.11.0 <4.0.0"
+  sdk: ">=3.13.0 <4.0.0"
 
 dependencies:
   fiber_parity:

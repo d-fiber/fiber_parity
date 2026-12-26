@@ -27,9 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-// Equal collections are built apart on purpose, so `==` cannot rely on
-// identity: none of them is const.
-// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
+// Equal collections are built apart on purpose, through `apart`, so `==`
+// cannot rely on identity: none of them is const.
+
+import 'dart:collection';
 
 import 'package:test/test.dart';
 
@@ -38,21 +39,21 @@ import '../../../support/models.dart';
 void main() {
   test('lists compare by their elements, in order', () {
     // Arrange
-    final a = Holder(<int>[1, 2, 3]);
+    final a = apart(<int>[1, 2, 3]);
 
     // Act
-    final b = Holder(<int>[1, 2, 3]);
+    final b = apart(<int>[1, 2, 3]);
 
     // Assert
     expect(a, b);
     expect(a.hashCode, b.hashCode);
-    expect(a, isNot(Holder(<int>[3, 2, 1])));
-    expect(a, isNot(Holder(<int>[1, 2])));
+    expect(a, isNot(apart(<int>[3, 2, 1])));
+    expect(a, isNot(apart(<int>[1, 2])));
   });
 
   test('nested lists compare at any depth', () {
     // Arrange
-    final a = Holder(<Object>[
+    final a = apart(<Object>[
       <int>[1],
       <Object>[
         <int>[2, 3],
@@ -60,7 +61,7 @@ void main() {
     ]);
 
     // Act
-    final b = Holder(<Object>[
+    final b = apart(<Object>[
       <int>[1],
       <Object>[
         <int>[2, 3],
@@ -74,26 +75,26 @@ void main() {
 
   test('sets compare in any order', () {
     // Arrange
-    final a = Holder(<int>{1, 2, 3});
+    final a = apart(<int>{1, 2, 3});
 
     // Act
-    final b = Holder(<int>{3, 1, 2});
+    final b = apart(<int>{3, 1, 2});
 
     // Assert
     expect(a, b);
     expect(a.hashCode, b.hashCode);
-    expect(a, isNot(Holder(<int>{1, 2, 4})));
+    expect(a, isNot(apart(<int>{1, 2, 4})));
   });
 
   test('sets of lists match each list once', () {
     // Arrange
-    final a = Holder(<List<int>>{
+    final a = apart(<List<int>>{
       <int>[1],
       <int>[1],
     });
 
     // Act
-    final b = Holder(<List<int>>{
+    final b = apart(<List<int>>{
       <int>[1],
       <int>[2],
     });
@@ -102,7 +103,7 @@ void main() {
     expect(a, isNot(b));
     expect(
       a,
-      Holder(<List<int>>{
+      apart(<List<int>>{
         <int>[1],
         <int>[1],
       }),
@@ -112,10 +113,10 @@ void main() {
   test('sets whose elements share a hash code hash the same in any '
       'order', () {
     // Arrange
-    final a = Holder(<Colliding>{const Colliding(1), const Colliding(2)});
+    final a = apart(<Colliding>{const Colliding(1), const Colliding(2)});
 
     // Act
-    final b = Holder(<Colliding>{const Colliding(2), const Colliding(1)});
+    final b = apart(<Colliding>{const Colliding(2), const Colliding(1)});
 
     // Assert
     expect(a, b);
@@ -124,24 +125,24 @@ void main() {
 
   test('maps compare by their keys in any order and their values', () {
     // Arrange
-    final a = Holder(<String, int>{'a': 1, 'b': 2});
+    final a = apart(<String, int>{'a': 1, 'b': 2});
 
     // Act
-    final b = Holder(<String, int>{'b': 2, 'a': 1});
+    final b = apart(<String, int>{'b': 2, 'a': 1});
 
     // Assert
     expect(a, b);
     expect(a.hashCode, b.hashCode);
-    expect(a, isNot(Holder(<String, int>{'a': 1, 'b': 3})));
-    expect(a, isNot(Holder(<String, int>{'a': 1, 'c': 2})));
+    expect(a, isNot(apart(<String, int>{'a': 1, 'b': 3})));
+    expect(a, isNot(apart(<String, int>{'a': 1, 'c': 2})));
   });
 
   test('a map value of null differs from a missing key', () {
     // Arrange
-    final a = Holder(<String, int?>{'a': null});
+    final a = apart(<String, int?>{'a': null});
 
     // Act
-    final b = Holder(<String, int?>{'b': null});
+    final b = apart(<String, int?>{'b': null});
 
     // Assert
     expect(a, isNot(b));
@@ -149,13 +150,13 @@ void main() {
 
   test('maps keyed by lists compare the keys by their contents', () {
     // Arrange
-    final a = Holder(<List<int>, String>{
+    final a = apart(<List<int>, String>{
       <int>[1]: 'one',
       <int>[2]: 'two',
     });
 
     // Act
-    final b = Holder(<List<int>, String>{
+    final b = apart(<List<int>, String>{
       <int>[2]: 'two',
       <int>[1]: 'one',
     });
@@ -166,7 +167,7 @@ void main() {
     expect(
       a,
       isNot(
-        Holder(<List<int>, String>{
+        apart(<List<int>, String>{
           <int>[1]: 'one',
           <int>[2]: 'deux',
         }),
@@ -174,17 +175,28 @@ void main() {
     );
   });
 
-  test('a list never equals a set or a map', () {
+  test('a list equals any other iterable of the same elements in order', () {
     // Arrange
-    final list = Holder(<int>[1, 2]);
+    final list = apart(<int>[1, 2]);
 
     // Act
-    final set = Holder(<int>{1, 2});
+    final queue = apart(Queue<int>.of(<int>[1, 2]));
+
+    // Assert
+    expect(<bool>[list == queue, queue == list, list.hashCode == queue.hashCode], <bool>[true, true, true]);
+  });
+
+  test('a list never equals a set or a map', () {
+    // Arrange
+    final list = apart(<int>[1, 2]);
+
+    // Act
+    final set = apart(<int>{1, 2});
 
     // Assert
     expect(list == set, isFalse);
     expect(set == list, isFalse);
-    expect(Holder(<int, int>{1: 2}) == list, isFalse);
+    expect(apart(<int, int>{1: 2}) == list, isFalse);
   });
 
   test('a lazy iterable compares with a list of the same elements, and '
@@ -197,20 +209,20 @@ void main() {
     });
 
     // Act
-    final isEqual = Holder(lazy) == Holder(<int>[1, 2, 3]);
+    final isEqual = apart(lazy) == apart(<int>[1, 2, 3]);
 
     // Assert
     expect(isEqual, isTrue);
     expect(runs, 3);
-    expect(Holder(lazy).hashCode, Holder(<int>[1, 2, 3]).hashCode);
+    expect(apart(lazy).hashCode, apart(<int>[1, 2, 3]).hashCode);
   });
 
   test('paritys inside collections compare by their fields', () {
     // Arrange
-    final a = Holder(<Point>{const Point(x: 1, y: 2)});
+    final a = apart(<Point>{const Point(x: 1, y: 2)});
 
     // Act
-    final b = Holder(<Point>{const Point(x: 1, y: 2)});
+    final b = apart(<Point>{const Point(x: 1, y: 2)});
 
     // Assert
     expect(a, b);
@@ -219,13 +231,13 @@ void main() {
 
   test('a list of values inside a value compares each by its fields', () {
     // Arrange
-    final a = Holder(<Object?>[
-      Holder(<Point>[Point(x: 1, y: 2), Point(x: 3, y: 4)]),
+    final a = apart(<Object?>[
+      apart(<Point>[const Point(x: 1, y: 2), const Point(x: 3, y: 4)]),
     ]);
 
     // Act
-    final b = Holder(<Object?>[
-      Holder(<Point>[Point(x: 1, y: 2), Point(x: 3, y: 4)]),
+    final b = apart(<Object?>[
+      apart(<Point>[const Point(x: 1, y: 2), const Point(x: 3, y: 4)]),
     ]);
 
     // Assert
@@ -234,10 +246,14 @@ void main() {
     expect(
       a,
       isNot(
-        Holder(<Object?>[
-          Holder(<Point>[Point(x: 1, y: 2), Point(x: 3, y: 5)]),
+        apart(<Object?>[
+          apart(<Point>[const Point(x: 1, y: 2), const Point(x: 3, y: 5)]),
         ]),
       ),
     );
   });
 }
+
+/// A [Holder] of [value] built at run time, never a constant, so two equal
+/// holders are never identical.
+Holder apart(Object? value) => Holder(value);

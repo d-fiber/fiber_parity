@@ -42,7 +42,7 @@ final class PropsCollector extends ParityProps {
   PropsCollector({required this.values, this.names});
 
   @override
-  void value(String name, Object? value) {
+  void value({required String name, required Object? value}) {
     names?.add(name);
     values.add(value);
   }

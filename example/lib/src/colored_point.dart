@@ -38,6 +38,6 @@ final class ColoredPoint extends Point {
   @override
   void props(ParityProps props) {
     super.props(props);
-    props.value('color', color);
+    props.value(name: 'color', value: color);
   }
 }
