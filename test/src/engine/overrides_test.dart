@@ -42,7 +42,7 @@ final class _Decorated with Parity {
   const _Decorated(this.value);
 
   @override
-  void props(ParityProps props) => props.value('value', value);
+  void props(ParityProps props) => props.value(name: 'value', value: value);
 
   @override
   bool operator ==(Object other) => other is _Decorated && super == other;
@@ -62,7 +62,7 @@ final class _Own with Parity {
   const _Own(this.value);
 
   @override
-  void props(ParityProps props) => props.value('value', value);
+  void props(ParityProps props) => props.value(name: 'value', value: value);
 
   @override
   bool operator ==(Object other) => other is _Own;

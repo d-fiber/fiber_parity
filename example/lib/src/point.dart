@@ -37,6 +37,6 @@ class Point with Parity {
 
   @override
   void props(ParityProps props) => props
-    ..value('x', x)
-    ..value('y', y);
+    ..value(name: 'x', value: x)
+    ..value(name: 'y', value: y);
 }

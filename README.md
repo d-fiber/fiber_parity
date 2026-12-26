@@ -46,8 +46,8 @@ final class Task with Parity {
 
   @override
   void props(ParityProps props) => props
-    ..value('id', id)
-    ..value('tags', tags);
+    ..value(name: 'id', value: id)
+    ..value(name: 'tags', value: tags);
 }
 
 void main() {

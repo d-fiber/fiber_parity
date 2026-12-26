@@ -2,6 +2,13 @@
 
 ### Breaking changes
 
+* `ParityProps.value` takes its two arguments by name, so a field reads `props.value(name: 'id', value: id)`. `dart fix --apply` rewrites the calls of a package; the table below lists the change.
+
+  | Removed | Replacement |
+  |---|---|
+  | `props.value('id', id)` | `props.value(name: 'id', value: id)` |
+
+* Requires Dart 3.13.0 or later.
 * `toString` escapes the texts it quotes: a backslash is written `\\`, a single quote `\'`, a line feed `\n`, a carriage return `\r`, a tab `\t`, and any other control character as `\x1B`. A text such as `"a', other: 'b"` no longer reads as a second field, and a text with a line break stays on one line, so a log line cannot be forged through a field. Code or tests that compare the `toString` of a value holding such texts see the escaped form; texts without them print as before.
 
 ### Documentation

@@ -1,0 +1,42 @@
+version: 1
+transforms:
+  - title: "Name the arguments of value"
+    date: 2026-12-26
+    element:
+      uris:
+        - "package:fiber_parity/fiber_parity.dart"
+        - "package:fiber_app/mobile.dart"
+        - "package:fiber_app/desktop.dart"
+        - "package:fiber_app/web.dart"
+        - "package:fiber_services/fiber_services.dart"
+        - "package:fiber_web_app/fiber_web_app.dart"
+        - "package:fiber_web_services/fiber_web_services.dart"
+        - "package:fiber_scribe_services/fiber_scribe_services.dart"
+        - "package:fiber_scribe_backend/fiber_scribe_backend.dart"
+      method: "value"
+      inClass: "ParityProps"
+    changes:
+      - kind: "addParameter"
+        index: 2
+        name: "name"
+        style: "required_named"
+        argumentValue:
+          expression: "{% name %}"
+          variables:
+            name:
+              kind: "fragment"
+              value: "arguments[0]"
+      - kind: "addParameter"
+        index: 3
+        name: "value"
+        style: "required_named"
+        argumentValue:
+          expression: "{% value %}"
+          variables:
+            value:
+              kind: "fragment"
+              value: "arguments[1]"
+      - kind: "removeParameter"
+        index: 0
+      - kind: "removeParameter"
+        index: 1

@@ -31,14 +31,14 @@ part of 'fiber_parity.dart';
 
 /// Receives the fields of a [Parity] value, by name, in its `props`.
 ///
-/// Each field is given as `props.value('name', value)`, so the method reads
-/// like the list of the fields of the class:
+/// Each field is given as `props.value(name: 'name', value: value)`, so the
+/// method reads like the list of the fields of the class:
 ///
 /// ```dart
 /// @override
 /// void props(ParityProps props) => props
-///   ..value('id', id)
-///   ..value('title', title);
+///   ..value(name: 'id', value: id)
+///   ..value(name: 'title', value: title);
 /// ```
 ///
 /// The names show in `toString`; the order is the one `==` compares in.
@@ -49,5 +49,5 @@ sealed class ParityProps {
   const ParityProps();
 
   /// Gives the field [name] and its [value].
-  void value(String name, Object? value);
+  void value({required String name, required Object? value});
 }

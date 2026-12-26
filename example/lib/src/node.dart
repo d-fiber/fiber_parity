@@ -37,6 +37,6 @@ final class Node with Parity {
 
   @override
   void props(ParityProps props) => props
-    ..value('name', name)
-    ..value('links', links);
+    ..value(name: 'name', value: name)
+    ..value(name: 'links', value: links);
 }

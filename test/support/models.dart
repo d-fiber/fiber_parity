@@ -39,8 +39,8 @@ class Point with Parity {
 
   @override
   void props(ParityProps props) => props
-    ..value('x', x)
-    ..value('y', y);
+    ..value(name: 'x', value: x)
+    ..value(name: 'y', value: y);
 }
 
 /// A [Point] with one more field.
@@ -52,7 +52,7 @@ final class ColoredPoint extends Point {
   @override
   void props(ParityProps props) {
     super.props(props);
-    props.value('color', color);
+    props.value(name: 'color', value: color);
   }
 }
 
@@ -68,7 +68,7 @@ final class Holder with Parity {
   const Holder(this.value);
 
   @override
-  void props(ParityProps props) => props.value('value', value);
+  void props(ParityProps props) => props.value(name: 'value', value: value);
 }
 
 /// A generic value with a nullable field.
@@ -78,7 +78,7 @@ final class Box<T> with Parity {
   const Box(this.content);
 
   @override
-  void props(ParityProps props) => props.value('content', content);
+  void props(ParityProps props) => props.value(name: 'content', value: content);
 }
 
 /// A plain class that a [Parity] value builds on.
@@ -95,7 +95,7 @@ final class Tag extends Entity with Parity {
   const Tag(this.name);
 
   @override
-  void props(ParityProps props) => props.value('name', name);
+  void props(ParityProps props) => props.value(name: 'name', value: name);
 }
 
 /// A sealed family of values.
@@ -110,7 +110,7 @@ final class Circle extends Shape {
   const Circle(this.radius);
 
   @override
-  void props(ParityProps props) => props.value('radius', radius);
+  void props(ParityProps props) => props.value(name: 'radius', value: radius);
 }
 
 /// A [Shape] with a side.
@@ -120,7 +120,7 @@ final class Square extends Shape {
   const Square(this.side);
 
   @override
-  void props(ParityProps props) => props.value('side', side);
+  void props(ParityProps props) => props.value(name: 'side', value: side);
 }
 
 /// A value with no field.
@@ -140,8 +140,8 @@ final class Credentials with Parity {
 
   @override
   void props(ParityProps props) => props
-    ..value('user', user)
-    ..value('password', password);
+    ..value(name: 'user', value: user)
+    ..value(name: 'password', value: password);
 
   @override
   String toString() => 'Credentials(user: $user)';
@@ -156,7 +156,7 @@ final class Search with Parity {
   const Search({required this.query, required this.elapsed});
 
   @override
-  void props(ParityProps props) => props.value('query', query);
+  void props(ParityProps props) => props.value(name: 'query', value: query);
 }
 
 /// A value whose hash code is always the same, equal by its field: the

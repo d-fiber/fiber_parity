@@ -40,6 +40,6 @@ final class SearchResult with Parity {
 
   @override
   void props(ParityProps props) => props
-    ..value('query', query)
-    ..value('tasks', tasks);
+    ..value(name: 'query', value: query)
+    ..value(name: 'tasks', value: tasks);
 }

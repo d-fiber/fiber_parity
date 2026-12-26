@@ -62,9 +62,9 @@ part 'parity_props.dart';
 ///
 ///   @override
 ///   void props(ParityProps props) => props
-///     ..value('id', id)
-///     ..value('title', title)
-///     ..value('tags', tags);
+///     ..value(name: 'id', value: id)
+///     ..value(name: 'title', value: title)
+///     ..value(name: 'tags', value: tags);
 /// }
 ///
 /// final a = Task(id: '1', title: 'Pay', tags: ['home']);
@@ -104,7 +104,7 @@ part 'parity_props.dart';
 ///   @override
 ///   void props(ParityProps props) {
 ///     super.props(props);
-///     props.value('color', color);
+///     props.value(name: 'color', value: color);
 ///   }
 /// }
 /// ```
@@ -129,8 +129,8 @@ mixin Parity {
   /// ```dart
   /// @override
   /// void props(ParityProps props) => props
-  ///   ..value('id', id)
-  ///   ..value('title', title);
+  ///   ..value(name: 'id', value: id)
+  ///   ..value(name: 'title', value: title);
   /// ```
   ///
   /// A field left out on purpose, such as a cache, carries [ParityIgnore].
